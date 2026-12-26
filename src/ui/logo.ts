@@ -17,7 +17,7 @@ const GLYPH = `x="912" y="196" text-anchor="middle" ${FONT} font-size="150" stro
 const FIVE = `<text ${GLYPH} fill="#ffbe3d" stroke="#1b2433" stroke-width="16" paint-order="stroke">5</text>`
 const BORDER = `<text ${GLYPH} fill="#fff" stroke="#fff" stroke-width="50">5</text>`
 /** The app icons: the truck carrying the 5, about 250 × 196, from y = -20: the truck is where Tiny Tarmac's icon has it. */
-export const ICON = truck(`<g transform="translate(-722 -75) scale(.88)">${BORDER}${FIVE}</g>`)
+export const ICON = truck(`<g transform="translate(-722 -75) scale(.88)">${BORDER}${FIVE.replace('#1b2433', '#26272d')}</g>`)
 /** The title lockup: road-sign slabs, the truck, and a yellow 5. All but the 5, the money and the tagline is where Tiny Tarmac's logo has it. */
 export const LOGO = `<svg class="logo-art" viewBox="0 -20 1000 540" role="img" aria-label="Tiny Tarmac 5">
   <g transform="rotate(-3 500 250)">

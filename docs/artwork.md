@@ -1,6 +1,6 @@
 # Tiny Tarmac 5 artwork
 
-The tagline is **Don't get caught!** and the brand background is `#1b2433` (the page, splash, theme colour and icons).
+The tagline is **Don't get caught!** and the brand background is `#1b2433` (the page, splash and theme colour). The icons are on `#26272d`, as in every Tiny Tarmac: only the number changes.
 
 Everything below is generated from the game's own code:
 
