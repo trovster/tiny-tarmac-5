@@ -81,7 +81,7 @@ await run(`(() => {
   s.police.forEach(p => { p.delay = 1e9 }); s.events = []
   // Heading east along the bottom street towards a shut road, with a police car on its tail.
   v.reset(84, 131.5, Math.PI / 2); s.running = false
-  const p = s.police[0]; Object.assign(p, { x: 72, z: 128.6, yaw: Math.PI / 2 + 0.1, delay: 0 }); p.place()
+  const p = s.police[0]; Object.assign(p, { x: 76, z: 130, yaw: Math.PI / 2 + 0.1, delay: 0 }); p.place()
   const c = s.closures[0]; c.tile = [10, 13]; c.warn = 0; c.shut = true
   game.bot = { input: () => ({ steer: 0, throttle: 0, brake: 0, handbrake: 1 }) }
   p.step = () => {}

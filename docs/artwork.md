@@ -9,7 +9,7 @@ npm run dev          # in one terminal
 npm run artwork      # in another (ARTWORK_URL=... if the server is not on :5173)
 ```
 
-It needs Chrome (or Playwright's headless Chromium; set `CHROME_BIN` to point elsewhere) and, for the launch images, Python with Pillow (`pip install pillow`). Run it again after changing the logo, the truck or the look of the city.
+It needs Chrome (or Playwright's headless Chromium; set `CHROME_BIN` to point elsewhere) and, for the launch images, Python with Pillow (`pip install pillow`). Run it again after changing the logo, the truck, the police car or the look of the city.
 
 - **Logo:** `public/assets/ui/logo.webp`, drawn from `src/ui/logo.ts`. The title screen uses the same source directly. The splash in `index.html` shows it with a loading bar underneath; if the logo's shape changes, update the `aspect-ratio` there.
 - **App icons:** `favicon-32.png`, `apple-touch-icon.png` (180 × 180), `icon-192.png` and `icon-512.png` in `public/assets/ui/`. The truck from the logo with the 5 on its back instead of the money, square and full-bleed, because iOS and Android round the corners themselves.

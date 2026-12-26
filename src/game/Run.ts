@@ -1,6 +1,6 @@
 import { LEVELS } from '../world/Levels'
 import type { Level } from '../world/Levels'
-import { angle, centre, DIRS, headingOf, TILE, tileAt, World } from '../world/World'
+import { angle, centre, dirOf, DIRS, headingOf, TILE, tileAt, World } from '../world/World'
 import type { Point, Tile } from '../world/World'
 import { Police } from './Police'
 import { Traffic } from './Traffic'
@@ -13,6 +13,7 @@ export const KNOCK_SPEED = 4 // a hit harder than this (m/s) loses a bag
 export const CAUGHT_AFTER = 2 // seconds boxed in
 const GRACE = 1 // seconds before anything else can be lost
 const RETRIEVE = 2.5 // seconds before a lost bag can be picked up again
+const BRIBE = 30 // how far behind a police car will still stop for a dumped bag (m)
 const WARNING = 2 // seconds of flashing lights before a road is shut
 export const BAY = 2.6 // how near the middle of the barn's bay counts as parked (m)
 
@@ -24,7 +25,7 @@ export interface Loose extends Point { id: number; age: number; from: Point }
 /** A road that will close. `warn` counts down once it has been set off. */
 export interface Closure { tile: Tile; warn?: number; shut: boolean }
 export interface RunEvent {
-  type: 'warn' | 'shut' | 'knock' | 'dump' | 'pickup' | 'bump' | 'pothole' | 'ram' | 'siren' | 'honk' | 'done' | 'caught'
+  type: 'warn' | 'shut' | 'knock' | 'dump' | 'pickup' | 'bump' | 'pothole' | 'felled' | 'taken' | 'ram' | 'siren' | 'honk' | 'done' | 'caught'
   at: Point; power?: number; loose?: Loose; why?: 'wall' | 'pothole' | 'police'
 }
 
@@ -39,15 +40,19 @@ const shuffled = <T>(list: T[], next: () => number) => { for (let i = list.lengt
 
 /**
  * The roads that will close, in order: always the same for a level. Each is on the best way left after those before
- * it, and there is still a way after it.
+ * it, with another way that starts in good time before it: no need to turn round or back up.
  */
 export function closuresFor(world: World): Tile[] {
   const { level } = world, next = random(level.seed), shut = new Set<number>(), list: Tile[] = []
   const from = centre(level.start), to = centre(world.barn)
   while (list.length < level.closures) {
     const path = world.route(level.start, world.barn, level.dir, shut) ?? []
-    const choice = shuffled(path.map(p => p[0]).filter(t => far(centre(t), from) > 45 && far(centre(t), to) > 30 && world.at(...t) !== ','), next)
-      .find(t => world.route(level.start, world.barn, level.dir, new Set([...shut, world.key(t)])) && list.every(o => far(centre(o), centre(t)) > 15))
+    const around = (t: Tile) => path.slice(0, path.findIndex(p => p[0] === t)).some(([q, d]) => {
+      const before = far(centre(q), centre(t))
+      return before > 24 && before < 45 && world.route(q, world.barn, d, new Set([...shut, world.key(t)]))
+    })
+    const choice = shuffled(path.map(p => p[0]).filter(t => far(centre(t), from) > 45 && far(centre(t), to) > 30 && !world.rough(...t)), next)
+      .find(t => around(t) && list.every(o => far(centre(o), centre(t)) > 15))
     if (!choice) break
     shut.add(world.key(choice)); list.push(choice)
   }
@@ -79,6 +84,8 @@ export class Run {
   dropped: Loose[] = []
   /** How boxed in you are, 0 to CAUGHT_AFTER seconds. */
   pinned = 0
+  /** How far from the truck the picture can reach (m). Police set off from further away than this. */
+  sight = 65
   /** Goes up each time the roads change. */
   version = 0
   private grace = 0
@@ -108,7 +115,7 @@ export class Run {
     if (this.over) input = { steer: 0, throttle: 0, brake: 0, handbrake: 1 }
     else if (input.throttle || input.brake) this.running = true
     if (this.running && !this.over) this.time += dt
-    world.movers = traffic.movers.map(m => m.wall)
+    world.movers = [...traffic.movers, ...police.filter(p => p.parked)].map(m => m.wall)
     v.step(dt, input, world)
     traffic.step(dt, v, [...world.barriers, ...police.filter(p => p.out).map(p => p.wall)])
     for (const m of traffic.honks) this.emit('honk', { at: { x: m.x, z: m.z } })
@@ -118,8 +125,14 @@ export class Run {
     for (const b of this.dropped) b.age += dt
     if (this.over || !this.running) return
 
-    for (const p of police) { const was = p.out; p.step(dt, world, v); if (!was && p.out) this.emit('siren', { at: { x: p.x, z: p.z } }) }
-    const { wall, bump } = v.events
+    for (const p of police) {
+      const was = p.out
+      if (p.bait) this.bribed(p)
+      p.step(dt, world, v, this.others(p))
+      if (!was && p.out && this.arrive(p)) this.emit('siren', { at: { x: p.x, z: p.z } })
+    }
+    const { wall, bump, felled } = v.events
+    for (const { x, z } of felled) this.emit('felled', { at: { x, z }, power: v.speed })
     if (wall > 1) this.emit('bump', { power: wall })
     else if (bump > 0.8) this.emit('bump', { power: bump * 0.5 })
     if (wall > KNOCK_SPEED) this.knock('wall')
@@ -130,22 +143,46 @@ export class Run {
     this.park(dt)
   }
 
+  /** Puts a police car on the road as near to its own spot as it can be without being seen to appear. If there is nowhere, it waits. */
+  private arrive(p: Police) {
+    const { world, closing } = this, at = this.vehicle.position, own = { x: p.x, z: p.z }, taken = [...this.others(p), ...this.traffic.movers]
+    const hidden = world.tiles.filter(t => world.at(...t) === '.' && !closing.has(world.key(t)) && far(centre(t), at) > this.sight && taken.every(o => far(centre(t), o) > TILE))
+    for (const t of hidden.sort((a, b) => far(centre(a), own) - far(centre(b), own))) {
+      const way = world.towards(t, tileAt(at.x, at.z))
+      if (way === undefined) continue
+      Object.assign(p, centre(t)); p.yaw = headingOf(way); p.place()
+      return true
+    }
+    p.delay = 1
+    return false
+  }
+  private others(p: Police) { return this.police.filter(o => o !== p && o.out) }
+  /** From a police car to the truck: which way, and how much room there is (m), negative if they overlap. */
+  private between(p: Police) {
+    const { position: { x, z }, forward: f } = this.vehicle, reach = TUNING.halfLength - TUNING.halfWidth
+    const [a, b] = closestOnSegments(x - f.x * reach, z - f.z * reach, x + f.x * reach, z + f.z * reach, p.wall.x0, p.wall.z0, p.wall.x1, p.wall.z1)
+    const dx = a[0] - b[0], dz = a[1] - b[1], d = Math.hypot(dx, dz) || 1
+    return { nx: dx / d, nz: dz / d, gap: d - TUNING.halfWidth - p.wall.r }
+  }
   /** Police against the truck: a hard hit costs a bag, and staying pressed against a slow truck catches it. */
   private ram(dt: number) {
-    const v = this.vehicle, f = v.forward, reach = TUNING.halfLength - TUNING.halfWidth
+    const v = this.vehicle
     let touching = false
     for (const p of this.police) {
-      if (!p.out) continue
-      const x = v.position.x, z = v.position.z
-      const [a, b] = closestOnSegments(x - f.x * reach, z - f.z * reach, x + f.x * reach, z + f.z * reach, p.wall.x0, p.wall.z0, p.wall.x1, p.wall.z1)
-      const dx = a[0] - b[0], dz = a[1] - b[1], d = Math.hypot(dx, dz) || 1, gap = d - TUNING.halfWidth - p.wall.r
-      if (gap < 1.2 && p.stun <= 0) touching = true
+      if (!p.out || p.parked) continue // a parked one is in the way like any other car: see step()
+      const { nx, nz, gap } = this.between(p)
+      if (gap < 1.2 && p.stun <= 0 && p.chasing) touching = true
       if (gap >= 0) continue
-      const nx = dx / d, nz = dz / d
       const closing = (Math.sin(p.yaw) * p.v - v.velocity.x) * nx + (Math.cos(p.yaw) * p.v - v.velocity.z) * nz
-      p.x += nx * gap; p.z += nz * gap; p.place() // the truck is far heavier: the car gives way
+      p.x += nx * gap; p.z += nz * gap; p.settle(this.world, this.others(p)) // the truck is far heavier: the car gives way
+      const left = this.between(p)
+      if (left.gap < -1e-3) { // but not through a wall: then it is the truck that stops
+        const into = Math.min(0, v.velocity.x * left.nx + v.velocity.z * left.nz)
+        v.position.x -= left.nx * left.gap; v.position.z -= left.nz * left.gap
+        v.velocity.x -= left.nx * into; v.velocity.z -= left.nz * into
+      }
       // Against a truck that has all but stopped it doesn't bounce off: it leans on it.
-      if (closing > 2 && p.stun <= 0 && v.speed >= 2.5) {
+      if (closing > 2 && p.stun <= 0 && p.chasing && v.speed >= 2.5) {
         v.velocity.x += nx * Math.min(closing, 9) * 0.35; v.velocity.z += nz * Math.min(closing, 9) * 0.35
         this.emit('ram', { power: closing })
         if (closing > KNOCK_SPEED + 1.5) this.knock('police')
@@ -154,6 +191,13 @@ export class Run {
     }
     this.pinned = touching && v.speed < 2.5 ? this.pinned + dt : Math.max(0, this.pinned - dt * 2)
     if (this.pinned >= CAUGHT_AFTER) { this.caught = true; this.emit('caught') }
+  }
+  /** A car that is after a dumped bag. It takes it once it gets there, but if you take it back first the chase is on again. */
+  private bribed(p: Police) {
+    const bag = this.dropped.find(b => b === p.bait)
+    if (bag && (!p.parked || bag.age < 0.6)) return // on its way, or the bag is still in the air
+    if (bag) { this.dropped.splice(this.dropped.indexOf(bag), 1); this.emit('taken', { at: { x: bag.x, z: bag.z } }) }
+    p.bait = undefined
   }
   private holed() {
     const v = this.vehicle
@@ -167,18 +211,29 @@ export class Run {
       if (speed > 10) this.knock('pothole')
     }
   }
+  /** Whether the truck could still get to the barn with these roads shut, without turning round or backing up. It needs room to slow down for the first turn. */
+  private wayOn(shut: Set<number>) {
+    const { world, vehicle: v } = this, d = dirOf(v.yaw), [dx, dz] = DIRS[d]
+    let t = tileAt(v.position.x, v.position.z)
+    const c = centre(t), past = (v.position.x - c.x) * dx + (v.position.z - c.z) * dz
+    for (let room = past + 3 + Math.max(0, v.speed ** 2 - 25) / 18; room > 0; room -= TILE) {
+      const next: Tile = [t[0] + dx, t[1] + dz]
+      if (!world.open(...next)) break
+      if (shut.has(world.key(next))) return false
+      t = next
+    }
+    return !!world.route(t, world.barn, d, shut)
+  }
   private shutting(dt: number) {
-    const v = this.vehicle, here = tileAt(v.position.x, v.position.z)
+    const v = this.vehicle
     for (const c of this.closures) {
       if (c.shut) continue
       const d = far(v.position, centre(c.tile))
       if (c.warn === undefined) {
-        // Only while there is still a way to the barn from here.
-        const without = new Set([...this.world.shut, this.world.key(c.tile), ...this.closures.filter(o => o.warn !== undefined).map(o => this.world.key(o.tile))])
-        if (d < 52 && d > 24 && this.time > 3 && this.world.connected(here, this.world.barn, without)) { c.warn = WARNING; this.version++; this.emit('warn', { at: centre(c.tile) }) }
-      } else if ((c.warn -= dt) <= 0 && d > TILE / 2 + TUNING.halfLength + 0.5) {
+        if (d < 52 && d > 24 && this.time > 3 && this.wayOn(new Set([...this.closing, this.world.key(c.tile)]))) { c.warn = WARNING; this.version++; this.emit('warn', { at: centre(c.tile) }) }
+      } else if ((c.warn -= dt) <= 0 && d > TILE / 2 + TUNING.halfLength + 0.5 && !this.police.some(p => p.out && far(p, centre(c.tile)) < TILE / 2 + 2.5)) { // not on top of anyone
+        if (!this.wayOn(this.closing)) { c.warn = 0.25; continue } // it has missed the turning: let it through, and shut the road behind it
         c.shut = true; this.world.close(c.tile); this.version++
-        for (const p of this.police) if (far(p, centre(c.tile)) < TILE / 2 + 2) { const t = centre(c.tile); p.x = t.x + (p.x < t.x ? -1 : 1) * 8; p.z = t.z + (p.z < t.z ? -1 : 1) * 8 }
         this.emit('shut', { at: centre(c.tile) })
       }
     }
@@ -203,11 +258,14 @@ export class Run {
     if (this.grace > 0 || !this.onboard || this.over) return
     this.emit('knock', { loose: this.throwOff(this.behind(6 + (this.ids % 3))), why })
   }
-  /** Throws a bag off on purpose, for speed. */
+  /** Throws a bag off on purpose: for speed, and to stop the nearest police car behind, which gives up the chase to pick it up. */
   dump() {
     if (!this.onboard || this.over || this.grace > 0.6) return
     this.running = true
-    this.emit('dump', { loose: this.throwOff(this.behind(7)) })
+    const { position: at, forward: f } = this.vehicle, loose = this.throwOff(this.behind(7))
+    const [car] = this.police.filter(p => p.chasing && far(p, at) < BRIBE && (p.x - at.x) * f.x + (p.z - at.z) * f.z < 0).sort((a, b) => far(a, at) - far(b, at))
+    if (car) car.bait = loose
+    this.emit('dump', { loose, why: car && 'police' })
   }
   private collect() {
     const v = this.vehicle, f = v.forward
@@ -230,9 +288,8 @@ export class Run {
     const x = Number.isFinite(v.position.x) ? v.position.x : this.startPose[0], z = Number.isFinite(v.position.z) ? v.position.z : this.startPose[1], yaw = v.yaw || 0
     let best = centre(this.level.start), near = Infinity
     for (const t of world.tiles) { const p = centre(t), d = far(p, { x, z }); if (d < near && !world.shut.has(world.key(t))) { best = p; near = d } }
-    const t = tileAt(best.x, best.z), ways = world.exits(t).map(headingOf)
-    const onward = [0, 1, 2, 3].map(d => world.route(t, world.barn, d)).find(p => p && p.length > 1)?.[1]?.[1]
-    v.reset(best.x, best.z, onward !== undefined ? Math.atan2(DIRS[onward][0], DIRS[onward][1]) : ways.reduce((a, b) => Math.abs(angle(b - yaw)) < Math.abs(angle(a - yaw)) ? b : a, ways[0] ?? 0))
+    const t = tileAt(best.x, best.z), ways = world.exits(t).map(headingOf), onward = world.towards(t, world.barn)
+    v.reset(best.x, best.z, onward !== undefined ? headingOf(onward) : ways.reduce((a, b) => Math.abs(angle(b - yaw)) < Math.abs(angle(a - yaw)) ? b : a, ways[0] ?? 0))
     this.toppled = 0
   }
 }

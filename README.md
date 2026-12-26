@@ -14,11 +14,12 @@ The truck from [Tiny Tarmac](https://github.com/trovster/tiny-tarmac) has turned
 
 Follow the arrow to the barn and stop in the yellow ring. On the way:
 
-- **Roadblocks.** Roads shut as you get near them: lights flash, then the barriers drop. There is always another way.
-- **Police.** They follow you through the streets and ram you. Stop with one against you for two seconds and you're caught.
+- **Roadblocks.** Roads shut as you get near them: the barriers flash, then drop. It only happens while there is another way that you can take without backing up.
+- **Police.** They come from out of sight, follow you through the streets and ram you. Stop with one against you for two seconds and you're caught. Dump a bag, and the nearest one behind you stops for the money and gives up the chase.
+- **Clearings.** Out of town there are ways through between the roads. The ground is soft, so they are slower, and rocks, logs and campfires stop you dead. A cactus goes over, but it costs you speed.
 - **Potholes.** They slow you down, and hit fast they cost you a bag.
 - **Traffic.** Later levels have cars, vans and buses that are not interested in your problems.
-- **Weight.** A hard knock throws a bag off; go back for it if you dare. Or dump bags on purpose: each one gone makes the truck quicker, and the score lower.
+- **Weight.** A hard knock throws a bag off; go back for it if you dare. Or dump bags on purpose: each one gone makes the truck quicker, shakes off a police car, and lowers the score.
 
 Each bag that reaches the barn is worth £1,000, with a bonus for speed. There are three stars a level: escape, keep enough of the bags, and beat the bot's time. Escaping a level opens the next.
 
@@ -26,9 +27,9 @@ Each bag that reaches the barn is worth £1,000, with a bonus for speed. There a
 | --- | --- | --- |
 | Downtown | City | Two roads close, one police car |
 | Rush Hour | A bigger city, at dusk | Traffic, two police cars |
-| Dust Devil | Desert | Dirt canyons, sand drifts, two police cars |
+| Dust Devil | Desert | Dirt roads between cliffs, clearings of cactus and rock, two police cars |
 | Canyon Run | Desert at sunset | Traffic, four closures, three police cars |
-| Backwoods | Forest at night | Dirt tracks, a river with bridges and a ford |
+| Backwoods | Forest at night | Dirt tracks, clearings with campfires, a river with bridges and a ford |
 
 | | Keyboard | Touch |
 | --- | --- | --- |

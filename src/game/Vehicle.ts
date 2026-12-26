@@ -11,8 +11,8 @@ export const TUNING = {
   skidSlip: 2.2, // sideways tyre speed (m/s) where cornering starts to mark the road
   // Footprint half sizes (m), restitution, share of the off-centre spin kept and its cap (rad/s), sliding friction.
   halfWidth: 1.5, halfLength: 3.75, hitBounce: 0.25, hitSpin: 0.5, hitSpinMax: 5, hitFriction: 0.12,
-  /** Lampposts give way above this speed (m/s); below it they wobble and stop the truck. */
-  breakSpeed: 4,
+  /** Posts (here, cacti) give way above this speed (m/s); below it they wobble and stop the truck. Low, so that one never pins you. */
+  breakSpeed: 0.6,
 }
 interface Load { mass: number; pitch: number; yaw: number; roll: number; spring: number; damping: number; rollCenter: number; height: number; sway: number; power: number; drag: number }
 // height: how far up the leaning load reaches (m). sway: the body is drawn, and hits lampposts, leaning this many times
@@ -47,7 +47,8 @@ export function closestOnSegments(p1x: number, p1z: number, p2x: number, p2z: nu
   const d1x = p2x - p1x, d1z = p2z - p1z, d2x = q2x - q1x, d2z = q2z - q1z, rx = p1x - q1x, rz = p1z - q1z
   const a = d1x * d1x + d1z * d1z, e = d2x * d2x + d2z * d2z, b = d1x * d2x + d1z * d2z, c = d1x * rx + d1z * rz, f = d2x * rx + d2z * rz
   const denom = a * e - b * b
-  let s = denom > 1e-9 ? clamp((b * f - c * e) / denom, 0, 1) : 0, t = e > 1e-9 ? (b * s + f) / e : 0
+  // When q is a single point (a rock, say) there is no angle between them: just the nearest place on p.
+  let s = denom > 1e-9 ? clamp((b * f - c * e) / denom, 0, 1) : e < 1e-9 && a > 1e-9 ? clamp(-c / a, 0, 1) : 0, t = e > 1e-9 ? (b * s + f) / e : 0
   if (t < 0) { t = 0; s = a > 1e-9 ? clamp(-c / a, 0, 1) : 0 } else if (t > 1) { t = 1; s = a > 1e-9 ? clamp((b - c) / a, 0, 1) : 0 }
   return [[p1x + d1x * s, p1z + d1z * s], [q1x + d2x * t, q1z + d2z * t]] as const
 }

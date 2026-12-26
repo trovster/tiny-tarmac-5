@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, Vector3 } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3 } from 'three'
 import type { Vehicle } from './Vehicle'
 
 const m4 = new Matrix4(), q = new Quaternion(), p = new Vector3(), s = new Vector3()
@@ -90,3 +90,19 @@ export function headlights() {
 
 /** A round pool of light on the ground. */
 export const pool = (colour: number) => glow(128, 128, colour, (u, v) => 0.8 * Math.max(0, 1 - Math.hypot(u - 0.5, v - 0.5) * 2) ** 1.8)
+
+/** Words lying flat, `width` metres across, that read from behind (+z ahead). On a plain background, or none. */
+export function lettering(text: string, colour: string, width: number, back?: string) {
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')!, font = 'italic 900 120px Barlow, sans-serif'
+  ctx.font = font; canvas.width = Math.ceil(ctx.measureText(text).width) + 70; canvas.height = 150
+  const map = new CanvasTexture(canvas), draw = () => {
+    ctx.clearRect(0, 0, canvas.width, 150)
+    if (back) { ctx.fillStyle = back; ctx.fillRect(0, 0, canvas.width, 150) }
+    ctx.font = font; ctx.fillStyle = colour; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(text, canvas.width / 2, 80, canvas.width - 40)
+    map.needsUpdate = true
+  }
+  map.colorSpace = SRGBColorSpace; map.anisotropy = 4
+  draw(); void document.fonts.load(font).then(draw) // again once the font has arrived, if it hadn't
+  const material = back ? new MeshLambertMaterial({ map, emissive: 0x333333, emissiveMap: map }) : new MeshLambertMaterial({ map, transparent: true })
+  return new Mesh(new PlaneGeometry(width, width * canvas.height / canvas.width).rotateX(-Math.PI / 2), material)
+}

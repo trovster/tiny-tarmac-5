@@ -206,7 +206,7 @@ export class Game {
         this.shown = n
         const b = e.loose!
         this.fly(this.truck.slot(n), () => new Vector3(b.x, 0, b.z), [boxSize(n), LYING], 0.6, e.type === 'dump' ? 3 : 6, () => { this.puffs.burst(b.x, 0.2, b.z, [DUST], 7, 0.4, 3, 0); sound('land') }, 9)
-        if (e.type === 'dump') { sound('drop', n); say('Bag dumped: lighter and faster') }
+        if (e.type === 'dump') { sound('drop', n); say(e.why === 'police' ? 'The police stopped for the money!' : 'Bag dumped: lighter and faster') }
         else { sound('knock'); shake(0.8); say(e.why === 'pothole' ? 'Pothole! A bag flew off' : e.why === 'police' ? 'Rammed! A bag flew off' : 'Crunch! A bag flew off', true) }
         break
       }
@@ -217,8 +217,10 @@ export class Game {
       }
       case 'bump': if (e.power! > 2) shake(e.power! * 0.09); sound('bump', e.power); break
       case 'pothole': this.puffs.burst(x, 0.3, z, [DUST], 6, 0.3, 3, 0); shake(0.4); sound('bump', 5); break
+      case 'felled': this.puffs.burst(x, 1, z, [0x5f9450, 0x4f7a46, 0xe8728f], 12, 0.25, 6); shake(0.4); sound('bump', 4); break
       case 'ram': this.puffs.burst(s.vehicle.position.x, 1, s.vehicle.position.z, [0xffd070, WHITE], 10, 0.2, 7); sound('bump', e.power); shake(0.6); break
-      case 'siren': say('Police! Keep moving', true); break
+      case 'siren': say('Police! Keep moving, or dump a bag', true); break
+      case 'taken': this.puffs.burst(x, 0.6, z, [YELLOW, WHITE], 8, 0.2, 4); break
       case 'honk': sound('honk', 1, near); break
       case 'caught': sound('caught'); say('Caught!', true); this.ending = 1.6; break
       case 'done': this.puffs.burst(x, 2, z, [YELLOW, WHITE, 0x4f9a8f, 0x3b86d8], 40, 0.28, 11); sound('done'); say('Safe!'); this.ending = 1.6; break
@@ -268,8 +270,10 @@ export class Game {
     for (const f of landed) f.done()
     const at = this.truck.root.position
     this.view.update(v, at, dt, this.aside)
+    s.sight = Math.max(65, this.view.reach + Math.hypot(this.view.focus.x - at.x, this.view.focus.z - at.z)) // more on a very wide screen
+    this.scenery?.update(dt, this.time, this.view.focus, this.view.reach)
     const label = this.pointers.update(s, at, this.time, this.mode === 'playing')
-    const siren = s.over ? 0 : Math.max(0, ...s.police.filter(p => p.out).map(p => 1 - Math.hypot(p.x - v.position.x, p.z - v.position.z) / 70))
+    const siren = s.over ? 0 : Math.max(0, ...s.police.filter(p => p.chasing).map(p => 1 - Math.hypot(p.x - v.position.x, p.z - v.position.z) / 70))
     if (this.mode === 'playing') {
       this.sound?.update(v, this.input.throttle, this.input.isHeld('horn'), siren)
       const p = label && new Vector3(label.x, 4, label.z).project(this.view.camera)

@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial } from 'three'
 import type { BufferGeometry, Object3D } from 'three'
+import { lettering } from './game/Effects'
 import { KINDS } from './game/Traffic'
 import type { Kind, Mover } from './game/Traffic'
 import type { Police } from './game/Police'
@@ -168,8 +169,8 @@ export class TrafficModel {
   private wheels: Mesh[] = []
   private brakes: Mesh
   private spin = 0
-  constructor(kind: Kind, colour: number, build = BODIES[kind]) {
-    const { length, width, axle } = KINDS[kind], b = new Batch(), head = new Batch(), tail = new Batch(), r = kind === 'car' ? 0.4 : 0.48, g = wheel(r, 0.34, STEEL)
+  constructor(kind: Kind, colour: number, build = BODIES[kind], { length, width, axle }: { length: number; width: number; axle: number } = KINDS[kind], hub = STEEL) {
+    const b = new Batch(), head = new Batch(), tail = new Batch(), r = kind === 'car' ? 0.4 : 0.48, g = wheel(r, 0.34, hub)
     build(b, colour)
     for (const s of [-1, 1]) { head.box(0xffffff, 0.42, 0.24, 0.08, { x: s * (width / 2 - 0.36), y: 0.72, z: length / 2 + 0.02 }); tail.box(0xffffff, 0.34, 0.2, 0.08, { x: s * (width / 2 - 0.3), y: 0.75, z: -length / 2 - 0.02 }) }
     for (const s of [-1, 1]) for (const z of [-axle, axle]) { const w = new Mesh(g, paint); w.position.set(s * (width / 2 - 0.2), r, z); w.castShadow = true; this.wheels.push(w); this.root.add(w) }
@@ -188,31 +189,51 @@ export class TrafficModel {
   }
 }
 
-const flash = (colour: number) => new MeshBasicMaterial({ color: colour, vertexColors: false })
-/** The red and blue bar on a police roof: the two halves take turns. */
-function lightbar(y: number, z: number) {
-  const lamp = (colour: number, x: number) => new Batch().box(0xffffff, 0.75, 0.3, 0.45, { x, y, z }).mesh(flash(colour), false)
-  const red = lamp(0xff2a2a, -0.42), blue = lamp(0x2a6aff, 0.42), root = new Group()
-  root.add(red, blue)
-  return { root, blink(time: number) { const on = Math.floor(time * 6) % 2 === 0; red.scale.y = on ? 1 : 0.4; blue.scale.y = on ? 0.4 : 1; (red.material as MeshBasicMaterial).color.set(on ? 0xff3a2a : 0x6a1410); (blue.material as MeshBasicMaterial).color.set(on ? 0x14286a : 0x3a8aff) } }
+const WHITE = 0xf4f3ee, NAVY = 0x1f3a8a, LIME = 0xe8e23a
+const POLICE_SIZE = { length: 4.9, width: 2.4, axle: 1.5 } // as big as it feels: see Police.ts
+/** Built like the truck: a fat, round-shouldered cab with sky in the windscreen, a pale band, mirrors and dark bumpers. */
+const policeBody: Build = b => {
+  b.box(DARK, 2, 0.3, 4.5, { y: 0.3 }).taper(WHITE, 2.4, 0.66, 4.7, 2.4, 4.6, { y: 0.44 })
+  // Blue and yellow checks along both sides, standing out enough to show from above.
+  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) for (const k of [0, 1]) b.box((i + k) % 2 ? NAVY : LIME, 0.1, 0.24, 0.57, { x: s * 1.21, y: 0.6 + k * 0.24, z: -2 + i * 0.57 })
+  // Bonnet and boot, each with a navy panel, and a raised middle.
+  b.taper(WHITE, 2.3, 0.14, 1.42, 2.1, 1.3, { y: 1.1, z: 1.58 }).box(NAVY, 2.12, 0.02, 0.34, { y: 1.235, z: 2.02 }).taper(shade(WHITE, 0.9), 1.1, 0.07, 0.8, 0.95, 0.7, { y: 1.22, z: 1.42 })
+  b.taper(WHITE, 2.3, 0.12, 0.8, 2.1, 0.7, { y: 1.1, z: -1.9 }).box(NAVY, 2.12, 0.02, 0.3, { y: 1.215, z: -2 })
+  b.taper(GLASS, 2.24, 0.68, 2.6, 1.9, 1.62, { y: 1.1, z: -0.3 }).taper(0x7fa3b0, 1.86, 0.54, 2.66, 1.6, 1.72, { y: 1.17, z: -0.28 })
+  b.taper(WHITE, 1.98, 0.2, 1.84, 1.8, 1.62, { y: 1.74, z: -0.3 })
+  for (const s of [-1, 1]) {
+    b.box(WHITE, 0.12, 0.84, 0.12, { x: s * 1.03, y: 1.08, z: 0.92, rx: -0.62 }).box(WHITE, 0.12, 0.84, 0.12, { x: s * 1.03, y: 1.08, z: -1.52, rx: 0.62 }).box(WHITE, 0.12, 0.7, 0.14, { x: s * 1.02, y: 1.1, z: -0.3 })
+    b.box(DARK, 0.3, 0.07, 0.07, { x: s * 1.3, y: 1.25, z: 0.72 }).box(DARK, 0.12, 0.3, 0.24, { x: s * 1.46, y: 1.12, z: 0.72 })
+    b.box(DARK, 0.1, 0.5, 0.12, { x: s * 0.5, y: 0.42, z: 2.54 }) // push bar
+  }
+  b.box(DARK, 2.46, 0.3, 0.26, { y: 0.36, z: 2.36 }).box(DARK, 2.46, 0.3, 0.26, { y: 0.36, z: -2.36 }).box(DARK, 1.2, 0.24, 0.06, { y: 0.74, z: 2.34 }).box(STEEL, 1.3, 0.1, 0.1, { y: 0.84, z: 2.54 })
+  b.box(CREAM, 0.8, 0.2, 0.05, { y: 0.42, z: 2.5 }).box(LIME, 0.8, 0.2, 0.05, { y: 0.42, z: -2.5 })
+  b.box(DARK, 1.76, 0.1, 0.56, { y: 1.93, z: 0.06 }) // under the lights
 }
-const policeBody: Build = b => { saloon(b, 0xf2f0ea); b.box(DARK, 2.14, 0.5, 1.5, { y: 0.45, z: 0.25 }).box(DARK, 1.9, 0.06, 1.1, { y: 1.1, z: 1.3 }).box(DARK, 1.9, 0.06, 0.8, { y: 1.1, z: -1.6 }) }
+const lamp = (colour: number, x: number) => new Batch().box(0xffffff, 0.74, 0.26, 0.42, { x, y: 2.02, z: 0.06 }).box(0xffffff, 0.3, 0.12, 0.06, { x: x * 0.8, y: 0.8, z: 2.38 }).mesh(new MeshBasicMaterial({ color: colour }), false)
 export class PoliceModel extends TrafficModel {
-  private bar = lightbar(1.8, -0.3)
-  constructor() { super('car', 0xf2f0ea, policeBody); this.body.add(this.bar.root) }
+  private red = lamp(0xff2a2a, -0.44)
+  private blue = lamp(0x2a6aff, 0.44)
+  constructor() {
+    super('van', WHITE, policeBody, POLICE_SIZE, CREAM)
+    const name = lettering('POLICE', '#1f3a8a', 1.5)
+    name.position.set(0, 1.95, -0.68); this.body.add(this.red, this.blue, name)
+  }
+  /** The red and blue lights take turns, unless it has given up. */
+  blink(time: number, lit = true) {
+    const on = Math.floor(time * 6) % 2 === 0
+    ;(this.red.material as MeshBasicMaterial).color.set(lit && on ? 0xff3a2a : 0x6a1410); (this.blue.material as MeshBasicMaterial).color.set(lit && !on ? 0x3a8aff : 0x14286a)
+  }
   chase(p: Police, dt: number, time: number) {
     this.root.visible = p.out
     this.root.position.set(p.x, 0, p.z); this.root.rotation.y = p.yaw
-    this.roll(p.v, dt); this.bar.blink(time)
+    this.roll(p.v, dt); this.blink(time, !p.parked)
   }
 }
 
-/** The barriers across the roads into a closed tile, with a police car parked behind them, flashing. */
+/** The barriers across the roads into a closed tile. */
 export class Roadblock {
   readonly root = new Group()
-  private bar = lightbar(1.8, -0.3)
-  private barriers = new Group()
-  private car = new Group()
   /** sides: the ways into the tile, 0 east, 1 south, 2 west, 3 north. */
   constructor(at: { x: number; z: number }, sides: number[]) {
     const b = new Batch()
@@ -222,14 +243,8 @@ export class Roadblock {
       for (let i = 0; i < 10; i++) b.box(i % 2 ? CREAM : RED, 0.96, 0.55, 0.35, { x: -4.32 + i * 0.96, y: 0.75 })
       for (const x of [-4.4, 4.4]) b.cylinder(0xf07a22, 0.35, 0.9, { x }, 8, 0.1)
     }
-    this.barriers.add(solid(b))
-    const car = new Batch()
-    policeBody(car, 0)
-    for (const s of [-1, 1]) for (const z of [-1.1, 1.1]) car.cylinder(DARK, 0.4, 0.34, { x: s * 0.85 - 0.17, y: 0.4, z, rz: -Math.PI / 2 }, 10)
-    this.car.add(solid(car), this.bar.root)
-    this.car.position.set(at.x, 0, at.z); this.car.rotation.y = sides.includes(0) || sides.includes(2) ? 0.2 : Math.PI / 2 + 0.2
-    this.root.add(this.barriers, this.car)
+    this.root.add(solid(b))
   }
-  /** shut: false while it is only a warning, and the barriers flicker in. */
-  update(time: number, shut: boolean) { this.bar.blink(time); this.barriers.visible = shut || Math.floor(time * 8) % 2 === 0 }
+  /** shut: false while it is only a warning: the barriers flicker, because you can still drive through. */
+  update(time: number, shut: boolean) { this.root.visible = shut || Math.floor(time * 8) % 2 === 0 }
 }
