@@ -1,5 +1,7 @@
-/** Sacks of money on the truck's bed. */
-const BAGS = `<g transform="rotate(-5 80 100)"><path fill="#dcb87a" d="M62 76q-14-20 6-34l-6-14h40l-6 14q20 14 6 34z"/><path stroke-width="5" d="M68 42h28"/><text x="82" y="69" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="900" font-size="32" fill="#1f5c38" stroke="none">£</text><path fill="#c9a566" d="M36 120q-14-20 6-34l-6-14h40l-6 14q20 14 6 34z"/><path stroke-width="5" d="M42 86h28"/><text x="56" y="113" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="900" font-size="32" fill="#1f5c38" stroke="none">£</text><path fill="#d3b06f" d="M94 124q-14-20 6-34l-6-14h40l-6 14q20 14 6 34z"/><path stroke-width="5" d="M100 90h28"/><text x="114" y="117" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="900" font-size="32" fill="#1f5c38" stroke="none">£</text></g>`
+/** A sack of money standing on (x, y), leaning by `turn` degrees. */
+const bag = (x: number, y: number, turn: number, colour: string) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(.86)"><path fill="${colour}" d="M-20 0q-14-20 6-34l-6-14h40l-6 14q20 14 6 34z"/><path stroke-width="5" d="M-14-34h28"/><text y="-7" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="900" font-size="32" fill="#1f5c38" stroke="none">£</text></g>`
+/** The truck's load: as many as it sets off with in the game, and more. */
+const BAGS = [[40, 46, -8, '#d3b06f'], [80, 40, 6, '#dcb87a'], [22, 84, -10, '#c9a566'], [62, 82, 3, '#dcb87a'], [104, 82, 9, '#c9a566'], [130, 118, 5, '#d3b06f'], [94, 120, -4, '#dcb87a'], [56, 120, 4, '#c9a566'], [20, 119, -5, '#d3b06f']].map(b => bag(...b as [number, number, number, string])).join('')
 const FONT = 'font-family="Barlow, sans-serif" font-weight="900" font-style="italic"'
 /** The truck seen from the side, about 250 × 175, wheels on y = 175. */
 const truck = (load: string) => `
@@ -12,11 +14,11 @@ const truck = (load: string) => `
   </g>`
 const GLYPH = `x="912" y="196" text-anchor="middle" ${FONT} font-size="150" stroke-linejoin="round"`
 /** The 5, and the white border that goes behind it. */
-const FIVE = `<text ${GLYPH} fill="#4fd08a" stroke="#1b2433" stroke-width="16" paint-order="stroke">5</text>`
+const FIVE = `<text ${GLYPH} fill="#ffbe3d" stroke="#1b2433" stroke-width="16" paint-order="stroke">5</text>`
 const BORDER = `<text ${GLYPH} fill="#fff" stroke="#fff" stroke-width="50">5</text>`
 /** The app icons: the truck carrying the 5, about 250 × 196, from y = -20: the truck is where Tiny Tarmac's icon has it. */
 export const ICON = truck(`<g transform="translate(-722 -75) scale(.88)">${BORDER}${FIVE}</g>`)
-/** The title lockup: road-sign slabs, the truck, and a green 5. All but the 5, the money and the tagline is where Tiny Tarmac's logo has it. */
+/** The title lockup: road-sign slabs, the truck, and a yellow 5. All but the 5, the money and the tagline is where Tiny Tarmac's logo has it. */
 export const LOGO = `<svg class="logo-art" viewBox="0 -20 1000 540" role="img" aria-label="Tiny Tarmac 5">
   <g transform="rotate(-3 500 250)">
     <g fill="#fff" stroke="#fff" stroke-width="34" stroke-linejoin="round"><path d="M78 66h432l-22 146H56zM52 200h922l-34 224H18z"/><g transform="translate(560 27)"><path d="M2 40 30-12h70l54 50 50-2 46 66v60H4z"/></g>${BORDER}</g>
