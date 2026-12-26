@@ -5,6 +5,8 @@
 > **Don't get caught!**
 
 [![Play Tiny Tarmac 5](play-the-game.svg)](https://tiny-tarmac-5.games.trovster.com)
+<br>
+[Find out more](https://games.trovster.com/tiny-tarmac-5/)
 
 The truck from [Tiny Tarmac](https://github.com/trovster/tiny-tarmac) has turned to crime. You've left the bank with six bags of money on the back. Every road is closing. Find the one that isn't, get to the safe house and park in the barn.
 
