@@ -88,7 +88,7 @@ export class Scenery {
     for (const x of [-3.9, -2.3, 2.3, 3.9]) b.cylinder(0xfaf4e4, 0.45, 4.4, { x, z: 3.7 }, 12).box(0xfaf4e4, 1.1, 0.3, 1.1, { x, y: 4.4, z: 3.7 })
     b.box(0xe9dfc8, 9.6, 0.5, 2, { y: 4.7, z: 3.6 }).box(0x8a6b46, 2.4, 3.2, 0.2, { z: 3.05 }).box(0xcfc3a8, 6, 0.2, 1.6, { z: 4.2 })
     for (const x of [-3.1, 3.1]) g.box(0x5f8494, 1.1, 2.2, 0.15, { x, y: 1.2, z: 3.05 })
-    this.words('BANK', '#1b2433', '#ffbe3d', 6, at, face, 6.3, -0.8)
+    this.words('BANK', '#26272d', '#ffbe3d', 6, at, face, 6.3, -0.8)
   }
   /** Red planks round three sides of the bay, its doors swung open, and a roof over the back only, so the truck shows. */
   private barn(kit: Kit, world: World) {

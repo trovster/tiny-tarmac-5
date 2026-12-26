@@ -16,7 +16,7 @@ if ((navigator as Navigator & { standalone?: boolean }).standalone) {
 }
 
 const app = document.querySelector<HTMLDivElement>('#app')!, splash = document.getElementById('splash')
-app.innerHTML = '<canvas aria-label="Tiny Tarmac 5: the getaway from above"></canvas><div class="haze"></div>'
+app.innerHTML = '<canvas aria-label="Tiny Tarmac: Escape! The getaway from above"></canvas><div class="haze"></div>'
 try {
   const game = new Game(app.querySelector('canvas')!, app)
   // ?level=1 to 5 starts a level straight away.
@@ -33,7 +33,7 @@ try {
   })
 } catch (error) {
   splash?.remove()
-  app.innerHTML = '<div class="boot">Tiny Tarmac 5 needs WebGL.<span>Turn on graphics acceleration and reload to drive.</span></div>'
+  app.innerHTML = '<div class="boot">Tiny Tarmac: Escape! needs WebGL.<span>Turn on graphics acceleration and reload to drive.</span></div>'
   console.error(error)
 }
 

@@ -1,13 +1,13 @@
 {
-  "name": "Tiny Tarmac 5",
-  "short_name": "Tiny Tarmac 5",
+  "name": "Tiny Tarmac: Escape!",
+  "short_name": "Escape!",
   "description": "Don't get caught!",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#1b2433",
-  "theme_color": "#1b2433",
+  "background_color": "#26272d",
+  "theme_color": "#26272d",
   "icons": [
     { "src": "assets/ui/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/ui/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }

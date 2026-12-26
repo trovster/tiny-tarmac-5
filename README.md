@@ -1,12 +1,12 @@
-![Tiny Tarmac 5: a red truck piled with bags of money on a city street, a police car behind it and a roadblock ahead](public/assets/img/og-image.jpg)
+![Tiny Tarmac: Escape! A red truck piled with bags of money on a city street, a police car behind it and a roadblock ahead](public/assets/img/og-image.jpg)
 
-# Tiny Tarmac 5
+# Tiny Tarmac: Escape!
 
 > **Don't get caught!**
 
-[![Play Tiny Tarmac 5](play-the-game.svg)](https://tiny-tarmac-5.games.trovster.com)
+[![Play Tiny Tarmac: Escape!](play-the-game.svg)](https://tiny-tarmac-escape.games.trovster.com)
 <br>
-[Find out more](https://games.trovster.com/tiny-tarmac-5/)
+[Find out more](https://games.trovster.com/tiny-tarmac-escape/)
 
 The truck from [Tiny Tarmac](https://github.com/trovster/tiny-tarmac) has turned to crime. You've left the bank with six bags of money on the back. Every road is closing. Find the one that isn't, get to the safe house and park in the barn.
 
