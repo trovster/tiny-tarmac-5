@@ -36,7 +36,7 @@ Each bag that reaches the barn is worth £1,000, with a bonus for speed. There a
 | Steer | ← → or A D | Pads, bottom left (or a thumbstick, in the pause menu) |
 | Drive / brake and reverse | ↑ ↓ or W S | Pedals, bottom right |
 | Handbrake | Space | Pedal |
-| Dump a bag | E or X | Button |
+| Dump a bag | E or X, or click the button | Button |
 | Horn | H | Tap the screen |
 | Lights on or off | L | – |
 | Reset to the road | R | Button |
