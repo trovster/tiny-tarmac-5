@@ -2,6 +2,7 @@ import { CatmullRomCurve3, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix
 import type { BufferGeometry, Material, Object3D } from 'three'
 import { lettering, pool } from '../game/Effects'
 import type { Post } from '../game/Vehicle'
+import { city, clock, stall } from './City'
 import { Batch, flat, Grid, seeded, shade } from './Shapes'
 import type { Colour } from './Shapes'
 import { centre, DIRS, TILE, tileAt } from './World'
@@ -9,11 +10,10 @@ import type { Point, Prop, Tile, World } from './World'
 
 type XZ = [number, number]
 /** closed: whether a tile is solid rock or trees. */
-interface Kit { ground: Grid; solid: Grid; glass: Grid; rand: () => number; closed: (c: number, r: number) => boolean }
+export interface Kit { ground: Grid; solid: Grid; glass: Grid; rand: () => number; closed: (c: number, r: number) => boolean }
 /** Something that moves: called every frame with the time in seconds, and what the camera is looking at. */
 type Moving = (time: number, focus: Point, reach: number) => void
 const OUT = 4 // tiles of scenery drawn round the edge
-const TARMAC = 0x4b4c57, PAVING = 0xa39a90, KERBSTONE = 0xc4bbae, PAINT = 0xd8d2c4
 const DIRT = 0x9c7248, SAND = 0xdfb877, HOLLOW = 0xcb9c5e, ROCK = 0xb4643f, EARTH = 0x7a5b3c, GRASS = 0x5f7a3d, WOOD = 0x6d4a33, STONE = 0x8d8f8c, CACTUS = 0x4f8a46
 /** How far rock and trees stand back from the edge of their tile (m): the truck's square corners reach 0.6 m past the rounded shape that hits things. */
 const GAP = 0.7
@@ -34,11 +34,11 @@ export class Scenery {
       floor.position.set((world.cols - 1) / 2 * TILE, 0, (world.rows - 1) / 2 * TILE); floor.receiveShadow = true
       this.root.add(floor)
     }
+    if (theme === 'city') city(kit, world, OUT)
     for (let r = -OUT; r < world.rows + OUT; r++) for (let c = -OUT; c < world.cols + OUT; c++) {
       const k = world.at(c, r), t: Tile = [c, r], at = centre(t), g = kit.ground.at(at.x, at.z)
-      if (theme === 'city') k === '#' ? closed(c, r) && block(kit, at) : street(kit, world, t)
-      else if (theme === 'desert') desert(kit, world, t)
-      else forest(kit, world, t)
+      if (theme === 'desert') desert(kit, world, t)
+      else if (theme === 'forest') forest(kit, world, t)
       if (k === 'S') g.quad(0x8a6b46, TILE, TILE, 0, 0, 0.02)
     }
     for (const h of potholes) pothole(kit, h)
@@ -112,32 +112,6 @@ export class Scenery {
   }
 }
 
-/** A building that fills its tile: walls with windows, a parapet and clutter on a flat roof. */
-function block(kit: Kit, at: Point) {
-  const { rand } = kit
-  const b = kit.solid.at(at.x, at.z), g = kit.glass.at(at.x, at.z)
-  b.offset = g.offset = { ...at, sx: 0.95, sz: 0.95 } // clear of the truck's corners
-  kit.ground.at(at.x, at.z).quad(shade(PAVING, 0.9), TILE, TILE, 0, 0)
-  const h = 2.6 + rand() * 3.4, wall = [0xe2ddd2, 0xd9a06b, 0xb8725a, 0x8fa5b0, 0xc9b98f, 0x9a8fa8][Math.floor(rand() * 6)]
-  b.box(wall, 9.2, h, 9.2).box(shade(wall, 0.8), 9.5, 0.35, 9.5, { y: h - 0.1 }).box(0x8d9196, 8.4, 0.3, 8.4, { y: h + 0.1 })
-  for (const s of [-1, 1]) for (let x = -3; x <= 3; x += 2) for (let y = 0.7; y < h - 1; y += 1.6) {
-    g.box(0x5f8494, 1.1, 0.9, 0.1, { x, y, z: s * 4.62 }).box(0x5f8494, 0.1, 0.9, 1.1, { x: s * 4.62, y, z: x })
-  }
-  for (let i = 0; i < 3; i++) { const x = (rand() - 0.5) * 6, z = (rand() - 0.5) * 6; rand() < 0.5 ? b.box(0xc3c6c8, 1.8, 0.7, 1.4, { x, y: h + 0.35, z }) : b.cylinder(0x6b6e75, 0.6, 0.5, { x, y: h + 0.35, z }, 10) }
-}
-/** Tarmac, pavement along each closed side, and a dashed line down straight stretches. */
-function street(kit: Kit, world: World, t: Tile) {
-  const at = centre(t), b = kit.ground.at(at.x, at.z), { rand } = kit
-  b.quad(shade(TARMAC, 0.96 + rand() * 0.07), TILE, TILE, 0, 0)
-  for (let i = 0; i < 6; i++) b.quad(shade(TARMAC, 0.85 + rand() * 0.3), 1 + rand() * 4, 0.5 + rand(), (rand() - 0.5) * 6, (rand() - 0.5) * 8, 0.004 + i * 0.0007)
-  const ways = [0, 1, 2, 3].filter(d => world.open(t[0] + DIRS[d][0], t[1] + DIRS[d][1]))
-  for (let d = 0; d < 4; d++) {
-    if (ways.includes(d)) continue
-    const [dx, dz] = DIRS[d], across = dx !== 0
-    b.quad(PAVING, across ? 1.3 : TILE, across ? TILE : 1.3, dx * 4.35, dz * 4.35, 0.014 + d * 0.0005).quad(KERBSTONE, across ? 0.22 : TILE, across ? TILE : 0.22, dx * 3.6, dz * 3.6, 0.018)
-  }
-  if (ways.length === 2 && ways[1] - ways[0] === 2) for (const o of [-2.5, 2.5]) { const ew = ways[0] === 0; b.quad(PAINT, ew ? 2.4 : 0.18, ew ? 0.18 : 2.4, ew ? o : 0, ew ? 0 : o, 0.02) }
-}
 /** A loose ring of corners, for pools and patches. */
 const blot = (r: number, n: number, rand: () => number, rough = 0.45): XZ[] => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, d = r * (1 - rough / 2 + rand() * rough); return [Math.cos(a) * d, Math.sin(a) * d] })
 /** Always the same number, 0 to 1, for a place on the map. */
@@ -180,6 +154,7 @@ function track(kit: Kit, world: World, t: Tile, colour: number) {
     b.quad(colour, dx ? 5 : 7.6, dz ? 5 : 7.6, dx * 2.5, dz * 2.5, 0.01 + d * 0.0005)
     for (const s of [-1.5, 1.5]) b.quad(shade(colour, 0.8), dx ? 5 : 0.55, dz ? 5 : 0.55, dx * 2.5 + (dz ? s : 0), dz * 2.5 + (dx ? s : 0), 0.016)
   }
+  if ([[1, 0], [0, 1], [1, 1]].every(([x, z]) => isWay(world.at(t[0] + x, t[1] + z)))) b.quad(colour, 2.6, 2.6, 5, 5, 0.013) // the middle of four
   for (let i = 0; i < 12; i++) b.disc(shade(colour, 0.75 + rand() * 0.45), 0.08 + rand() * 0.2, (rand() - 0.5) * 8, (rand() - 0.5) * 8, 0.02, 5)
 }
 
@@ -300,6 +275,7 @@ const PROPS: Record<Prop['kind'], (kit: Kit, p: Prop, stone: number) => void> = 
     b.poly(0x2b2430, [[0, -0.55], [1.2, 0], [0, 0.55]], { x: 1.61, y: 0.05, rz: Math.PI / 2 })
     for (const s of [-1, 1]) for (const x of [-0.8, 0.8]) b.box(shade(c, 0.85), 0.06, 0.03, 2.32, { x, y: 0.98, z: s * 0.7, rx: s * 0.936 })
   },
+  stall, clock,
   fire({ solid, ground, rand }, p) {
     ground.put(p).poly(shade(GRASS, 0.6), blot(2.6, 14, rand, 0.3), { y: 0.0075 }).poly(0x4a3a30, blot(1.9, 12, rand, 0.3), { y: 0.0085 }).disc(0x241c1c, 1.1, 0, 0, 0.0095, 12)
     const b = solid.put(p)

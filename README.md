@@ -16,6 +16,7 @@ Follow the arrow to the barn and stop in the yellow ring. On the way:
 
 - **Roadblocks.** Roads shut as you get near them: the barriers flash, then drop. It only happens while there is another way that you can take without backing up.
 - **Police.** They come from out of sight, follow you through the streets and ram you. Stop with one against you for two seconds and you're caught. Dump a bag, and the nearest one behind you stops for the money and gives up the chase.
+- **The market square.** In the city you can cut across it, round the clock and the stalls.
 - **Clearings.** Out of town there are ways through between the roads. The ground is soft, so they are slower, and rocks, logs and campfires stop you dead. A cactus goes over, but it costs you speed.
 - **Potholes.** They slow you down, and hit fast they cost you a bag.
 - **Traffic.** Later levels have cars, vans and buses that are not interested in your problems.
@@ -25,7 +26,7 @@ Each bag that reaches the barn is worth £1,000, with a bonus for speed. There a
 
 | Level | Where | What's there |
 | --- | --- | --- |
-| Downtown | City | Two roads close, one police car |
+| Downtown | A town with a church, a park and a market square | Two roads close, one police car |
 | Rush Hour | A bigger city, at dusk | Traffic, two police cars |
 | Dust Devil | Desert | Dirt roads between cliffs, clearings of cactus and rock, two police cars |
 | Canyon Run | Desert at sunset | Traffic, four closures, three police cars |
@@ -60,7 +61,7 @@ Three.js, TypeScript and Vite; every model is built in code. The simulation draw
 
 - `src/world/Levels.ts` has each level: its map, one character for each 10 m tile, police, traffic and numbers to beat. `World.ts` turns a map into walls and routes.
 - `src/game/Run.ts` has the rules, closures and potholes, `Police.ts` the chasers, `Traffic.ts` everyone else, and `Bot.ts` the driver who sets the times to beat and plays behind the title.
-- `src/world/Scenery.ts` draws the city, desert and forest, and `src/models.ts` the truck, loot, police, roadblocks and traffic.
+- `src/world/Scenery.ts` draws the desert and forest, `City.ts` the city (Tiny Tarmac's own streets, shops and houses), and `src/models.ts` the truck, loot, police, roadblocks and traffic.
 
 Which roads close and where the potholes are comes from each level's `seed`. After changing a seed or a map, run `npm test` and `node tests/play.mjs`, and set the level's `par` a little above the bot's time.
 

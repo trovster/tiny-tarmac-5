@@ -8,9 +8,9 @@ export interface Level {
   name: string
   theme: Theme
   /**
-   * One character per 10 m tile, north up: `.` road, `,` a clearing (grass or sand), `#` building, rock or trees,
-   * `~` river, `=` bridge, `f` ford, `S` the bay inside the barn (a dead end). `*` is the middle of a
-   * clearing: a camp, or an outcrop of rock. There has to be a way round it.
+   * One character per 10 m tile, north up: `.` road, `,` a clearing (grass, sand or the market square), `#` building, rock or trees,
+   * `p` a park and `c` a churchyard (both closed), `~` river, `=` bridge, `f` ford, `S` the bay inside the barn (a dead end). `*` is the middle of a
+   * clearing: a camp, an outcrop of rock, or the clock. There has to be a way round it.
    */
   map: string[]
   start: Tile
@@ -33,54 +33,54 @@ export interface Level {
 
 export const LEVELS: Level[] = [
   {
-    id: 'city', name: 'Downtown', theme: 'city', seed: 7, par: 38, keep: 4, closures: 2, potholes: 6,
+    id: 'city', name: 'Downtown', theme: 'city', seed: 7, par: 36, keep: 4, closures: 2, potholes: 6,
     start: [3, 13], dir: 0, bank: [3, 12], police: [[7, 1, 13]], traffic: [],
     map: [
       '###################',
       '#.................#',
-      '#.###.###.###.#.#.#',
-      '#.###.###.###.#S#.#',
-      '#.###.###.###.###.#',
+      '#.cc.####.###.#.#.#',
+      '#.cc.####.###.#S#.#',
+      '#....####.###.###.#',
+      '#.##..............#',
+      '#.##.,,,,,.##.###.#',
+      '#.##.,,*,,.##.###.#',
+      '#.##.,,,,,.##.###.#',
       '#.................#',
-      '#.###.###.###.###.#',
-      '#.###.###.###.###.#',
-      '#.###.###.###.###.#',
-      '#.................#',
-      '#.###.###.###.###.#',
-      '#.###.###.###.###.#',
-      '#.###.###.###.###.#',
+      '#.###.###.###.ppp.#',
+      '#.###.....###.ppp.#',
+      '#.###.###.###.ppp.#',
       '#.................#',
       '###################',
     ],
   },
   {
-    id: 'rush', name: 'Rush Hour', theme: 'city', seed: 19, par: 48, keep: 4, closures: 4, potholes: 10,
+    id: 'rush', name: 'Rush Hour', theme: 'city', seed: 7, par: 49, keep: 4, closures: 4, potholes: 10,
     start: [3, 17], dir: 0, bank: [3, 16], police: [[6, 1, 17], [18, 25, 9]],
     traffic: [
       { kind: 'car', colour: 0x3f86b5, corners: [[1, 9], [9, 9], [9, 13], [1, 13]] },
-      { kind: 'bus', colour: 0x2f7d6b, corners: [[9, 5], [17, 5], [17, 9], [9, 9]] },
-      { kind: 'van', colour: 0xf2f0ea, corners: [[13, 13], [21, 13], [21, 17], [13, 17]] },
+      { kind: 'bus', colour: 0x2f7d6b, corners: [[10, 5], [19, 5], [19, 9], [10, 9]] },
+      { kind: 'van', colour: 0xf2f0ea, corners: [[12, 13], [21, 13], [21, 17], [12, 17]] },
       { kind: 'car', colour: 0xe5772e, corners: [[17, 1], [25, 1], [25, 5], [17, 5]] },
       { kind: 'van', colour: 0x8a6fae, corners: [[1, 1], [9, 1], [9, 5], [1, 5]] },
     ],
     map: [
       '###########################',
       '#.........................#',
-      '#.###.###.###.###.###.#.#.#',
-      '#.###.###.###.###.###.#S#.#',
-      '#.###.###.###.###.###.###.#',
+      '#.###.###.####.##.###.#.#.#',
+      '#.###.###.####.##.###.#S#.#',
+      '#.###.###.####.##.###.###.#',
       '#.........................#',
-      '#.###.###.###.###.###.###.#',
-      '#.###.###.###.###.###.###.#',
-      '#.###.###.###.###.###.###.#',
+      '#.##.,,,,,.###.pppp.#####.#',
+      '#.##.,,*,,.###.pppp.#####.#',
+      '#.##.,,,,,.###.pppp.#####.#',
       '#.........................#',
-      '#.###.###.###.###.###.###.#',
-      '#.###.###.###.###.###.###.#',
-      '#.###.###.###.###.###.###.#',
+      '#.cc.####.###.###.###.###.#',
+      '#.cc.####.###.###.....###.#',
+      '#.##.####.###.###.###.###.#',
       '#.........................#',
-      '#.###.###.###.###.###.###.#',
-      '#.###.###.###.###.###.###.#',
-      '#.###.###.###.###.###.###.#',
+      '#.###.##.###.####.###.###.#',
+      '#.###.##.###......###.###.#',
+      '#.###.##.###.####.###.###.#',
       '#.........................#',
       '###########################',
     ],

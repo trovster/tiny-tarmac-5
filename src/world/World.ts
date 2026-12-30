@@ -19,7 +19,7 @@ export const dirOf = (yaw: number) => DIRS.reduce((best, [x, z], d) =>
 const bar = (x0: number, z0: number, x1: number, z1: number, r = 0.05): Wall => ({ x0, z0, x1, z1, r })
 
 /** Something standing in a clearing, `r` metres across the middle. Logs lie along their yaw. */
-export interface Prop extends Point { kind: 'rock' | 'fire' | 'tent' | 'log' | 'stump'; r: number; yaw: number }
+export interface Prop extends Point { kind: 'rock' | 'fire' | 'tent' | 'log' | 'stump' | 'stall' | 'clock'; r: number; yaw: number }
 const LOG = 1.4 // half a log's length (m)
 
 /** A level as the truck feels it: its map, the roads that have been shut, and whatever is solid and moves. */
@@ -47,14 +47,14 @@ export class World implements Ground {
     this.barn = this.tiles.find(t => this.at(...t) === 'S')!
     const desert = level.theme === 'desert', city = level.theme === 'city'
     this.hard = { grip: city ? 1 : 0.85, drag: city ? 1 : 1.6 }
-    this.soft = { grip: desert ? 0.65 : 0.75, drag: desert ? 8 : 9 }
+    this.soft = city ? { grip: 0.95, drag: 1.2 } : { grip: desert ? 0.65 : 0.75, drag: desert ? 8 : 9 }
     this.walls = this.edges()
-    if (!city) this.furnish(desert)
+    this.furnish(desert, city)
   }
   at(col: number, row: number) { return this.level.map[row]?.[col] ?? '#' }
-  /** Part of a clearing. */
+  /** Part of a clearing, or of the market square. */
   rough(col: number, row: number) { return ',*'.includes(this.at(col, row)) }
-  open(col: number, row: number) { return !'#~'.includes(this.at(col, row)) }
+  open(col: number, row: number) { return !'#~pc'.includes(this.at(col, row)) }
   get tiles(): Tile[] { return this.level.map.flatMap((line, r) => [...line].flatMap((_, c) => this.open(c, r) ? [[c, r] as Tile] : [])) }
   key(t: Tile) { return t[1] * this.cols + t[0] }
   /** Ways out of a tile. */
@@ -85,7 +85,7 @@ export class World implements Ground {
    * Fills the clearings. A camp or an outcrop has a tile to itself. Everything else stands where four tiles meet, or against
    * the rock or trees, so the middle of every other tile stays free to drive through, whichever way you turn.
    */
-  private furnish(desert: boolean) {
+  private furnish(desert: boolean, city: boolean) {
     const rand = seeded(this.level.seed * 53 + 11), any = (a: number, b: number) => a + rand() * (b - a)
     const cactus = (x: number, z: number) => { this.cacti.push({ x, z, r: 0.45, dx: 0, dz: 0, down: false, wobble: 0 }) }
     const put = (kind: Prop['kind'], x: number, z: number, r: number, yaw = any(0, Math.PI * 2)) => {
@@ -95,12 +95,14 @@ export class World implements Ground {
     for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
       if (this.at(c, r) === '*') {
         const { x, z } = centre([c, r])
-        if (desert) { put('rock', x, z, 2.5); put('rock', x + 2.9, z + 1.7, 1.3); put('rock', x - 1.5, z + 3, 1); cactus(x - 3.3, z - 1.2); cactus(x + 1.6, z - 3.3); cactus(x + 1, z + 3.6) }
+        if (city) put('clock', x, z, 1.9, 0)
+        else if (desert) { put('rock', x, z, 2.5); put('rock', x + 2.9, z + 1.7, 1.3); put('rock', x - 1.5, z + 3, 1); cactus(x - 3.3, z - 1.2); cactus(x + 1.6, z - 3.3); cactus(x + 1, z + 3.6) }
         else { put('fire', x, z + 0.6, 1.5); put('tent', x - 2.8, z - 3, 1.7, 0.75); put('tent', x + 2.8, z - 3, 1.7, -0.75); put('log', x - 3.3, z + 1.2, 0.5, 0.15); put('log', x + 3.3, z + 1.2, 0.5, -0.15); put('log', x, z + 4, 0.5, Math.PI / 2) }
       }
       // The corner that this tile shares with the three to the south and east of it.
       const four: Tile[] = [[c, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]], ways = four.filter(t => this.open(...t)), x = (c + 0.5) * TILE, z = (r + 0.5) * TILE
       if (!ways.length || ways.length === 3 || !ways.every(t => this.at(...t) === ',')) continue
+      if (city) { if (ways.length === 4) put('stall', x, z, 1.7, 0); continue }
       // A drift across a road is too small to dodge in, so only cacti grow there: they give way.
       const drift = [-1, 0, 1, 2].flatMap(u => [-1, 0, 1, 2].filter(v => this.rough(c + u, r + v))).length < 6
       const what = rand(), dx = ways.reduce((n, t) => n + (t[0] - c) * 2 - 1, 0) / ways.length, dz = ways.reduce((n, t) => n + (t[1] - r) * 2 - 1, 0) / ways.length // which way is open

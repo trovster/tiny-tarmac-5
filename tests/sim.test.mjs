@@ -73,9 +73,9 @@ test('levels: square maps, a sealed edge, a barn with one way in, a clear start 
   }
 })
 test('clearings: there is a way round everything in them, whichever way you turn', () => {
-  for (const level of L.LEVELS.slice(2)) {
+  for (const level of L.LEVELS) {
     const w = new W.World(level)
-    assert(w.props.length > 5, level.name)
+    assert(w.props.length > 4, level.name)
     for (const t of w.tiles) if (w.rough(...t) && w.at(...t) !== '*') for (const a of w.exits(t)) for (const b of w.exits(t)) {
       if (a === b || [a, b].some(d => w.at(t[0] + W.DIRS[d][0], t[1] + W.DIRS[d][1]) === '*')) continue // the camp or outcrop itself: routes go round it
       const [x, z] = W.DIRS[b], inn = (a + 2) % 4, room = W.lane([[t, inn], [[t[0] + x, t[1] + z], b]], W.LANE).slice(0, 7)
@@ -99,7 +99,7 @@ test('clearings: rocks and campfires stop the truck, nose first, tail first and 
 test('scenery: nothing you could hit stands in the open unless it is solid', () => {
   const ctx = new Proxy({}, { get: (_, k) => k === 'measureText' ? () => ({ width: 300 }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}, set: () => true })
   globalThis.document = { createElement: () => ({ getContext: () => ctx }), fonts: { load: async () => {} } }
-  for (const level of L.LEVELS.slice(2)) {
+  for (const level of L.LEVELS) {
     const w = new W.World(level), { root } = new Scenery(w, []), barn = W.centre(w.barn), seen = new Set()
     for (const m of root.children) {
       if (!m.castShadow || m.isInstancedMesh) continue
