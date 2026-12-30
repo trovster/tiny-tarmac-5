@@ -8,7 +8,7 @@
 <br>
 [Find out more](https://games.trovster.com/tiny-tarmac/escape/)
 
-The truck from [Tiny Tarmac](https://github.com/trovster/tiny-tarmac) has turned to crime. You've left the bank with six bags of money on the back. Every road is closing. Find the one that isn't, get to the safe house and park in the barn.
+The truck from [Tiny Tarmac](https://games.trovster.com/tiny-tarmac/) has turned to crime. You've left the bank with six bags of money on the back. Every road is closing. Find the one that isn't, get to the safe house and park in the barn.
 
 ## How to play
 
